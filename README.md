@@ -137,3 +137,23 @@ pnpm format
 ```
 
 部品は `src/components/elements/` に追加されます。
+
+## Google ログインと訪問記録の開発確認
+
+開発用 AWS 環境では [47log-infra の Cognito](https://github.com/yuta15/47log-infra/tree/main/terraform/environments/development)
+と [47log-backend の HTTP API](https://github.com/yuta15/47log-backend/tree/main/terraform/development)
+を使用します。`.env.development.local` に、各環境の出力を設定します。
+
+```dotenv
+VITE_COGNITO_ISSUER=https://cognito-idp.ap-northeast-1.amazonaws.com/ap-northeast-1_EXAMPLE
+VITE_COGNITO_CLIENT_ID=example-development-app-client-id
+VITE_COGNITO_ORIGIN=https://example.auth.ap-northeast-1.amazoncognito.com
+VITE_API_BASE_URL=https://example.execute-api.ap-northeast-1.amazonaws.com
+```
+
+- `VITE_COGNITO_ISSUER` は API Gateway の JWT issuer と同じ User Pool URL、`VITE_COGNITO_CLIENT_ID` と `VITE_COGNITO_ORIGIN` はそれぞれ Cognito 環境の `user_pool_client_id` と `cognito_origin` です。
+- `VITE_API_BASE_URL` はバックエンド環境の `api_endpoint`（`$default` ステージの URL）です。JWT audience に同じ App Client ID を設定します。
+- Google OAuth のリダイレクト URI には Cognito の `google_redirect_uri` を、Cognito App Client のコールバック URL とログアウト URL にはそれぞれ `http://localhost:3000/auth/callback`、`http://localhost:3000/` を登録します。API Gateway の CORS 設定には `http://localhost:3000` を許可します。これらの値は、既存の開発用 Terraform のサンプルと共通です。
+- Client Secret はフロントに設定しません。Cognito のブラウザ向け公開クライアントに対し Authorization Code + PKCE を使い、API にはアクセストークンを送ります。ブラウザ内のサインイン状態はタブのセッションに保持し、期限切れ時は再ログインします。
+
+`pnpm dev --port 3000 --strictPort` で起動し、Google ログイン → 初回はアカウント名を登録 → 都道府県を選んで保存 → 同じタブを再読み込みし記録が残ることを確認します。内部テストは認証サービスと HTTP 通信を差し替え、開発環境の Google ログインや AWS にアクセスしません。
