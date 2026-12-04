@@ -1,3 +1,4 @@
+import { CircleAlert } from 'lucide-react'
 import Button from '@/components/elements/Button'
 import Spinner from '@/components/elements/Spinner'
 
@@ -52,4 +53,3 @@ export default function ErrorState({
     </div>
   )
 }
-import { CircleAlert } from 'lucide-react'
